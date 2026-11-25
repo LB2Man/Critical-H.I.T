@@ -44,6 +44,8 @@ export type Combatant = {
   id: string;
   initiative: number;
   name: string;
+  statBlockId?: string;
+  hideNameFromInvitees?: boolean;
   conditions: ActiveCondition[];
   concentrationPrompt?: {
     id: string;

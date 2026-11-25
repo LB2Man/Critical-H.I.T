@@ -42,6 +42,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Check,
+  Eye,
+  EyeOff,
   GripVertical,
   HeartPulse,
   LogOut,
@@ -1098,6 +1100,7 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
     const newRef = await addDoc(collection(db, "rooms", room.id, "combatants"), {
       initiative: 0,
       name: statBlock.title.trim() || "Name",
+      statBlockId: statBlock.id,
       conditions: [],
       hp,
       tempHp: 0,
@@ -1567,6 +1570,7 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
                       canEdit={isCreator || combatant.ownerUid === user.uid}
                       canEditConditions
                       canDrag={isCreator}
+                      isCreator={isCreator}
                       currentUserId={user.uid}
                       statBlocks={isCreator ? statBlocks.filter((statBlock) => statBlock.title.trim()) : []}
                       hideHp={!isCreator && combatant.ownerUid !== user.uid && room.hideHpFromInvitees}
@@ -3569,6 +3573,7 @@ function CombatantRow({
   canEdit,
   canEditConditions,
   canDrag,
+  isCreator,
   currentUserId,
   statBlocks,
   hideHp,
@@ -3584,6 +3589,7 @@ function CombatantRow({
   canEdit: boolean;
   canEditConditions: boolean;
   canDrag: boolean;
+  isCreator: boolean;
   currentUserId: string;
   statBlocks: StatBlock[];
   hideHp: boolean;
@@ -3620,9 +3626,12 @@ function CombatantRow({
     conditionLabel(condition).toLowerCase().includes(conditionInput.trim().toLowerCase()),
   );
   const visibleName = nameFocused ? localName : combatant.name;
-  const matchedStatBlock = statBlocks.find(
-    (statBlock) => normalizeStatBlockTitle(statBlock.title) === normalizeStatBlockTitle(visibleName),
-  );
+  const displayedName = !isCreator && combatant.hideNameFromInvitees ? "Hidden name" : visibleName;
+  const matchedStatBlock = combatant.statBlockId
+    ? statBlocks.find((statBlock) => statBlock.id === combatant.statBlockId)
+    : statBlocks.find(
+        (statBlock) => normalizeStatBlockTitle(statBlock.title) === normalizeStatBlockTitle(combatant.name),
+      );
   const currentPreviewStatBlock = previewStatBlock
     ? statBlocks.find((statBlock) => statBlock.id === previewStatBlock.id) || previewStatBlock
     : null;
@@ -3741,7 +3750,7 @@ function CombatantRow({
           value={combatant.initiative}
           disabled={!canManage}
           onChange={(event) => onUpdate({ initiative: Number(event.target.value) })}
-          aria-label={`${combatant.name} initiative`}
+          aria-label={`${displayedName} initiative`}
         />
       </label>
       <div className="combatant-main">
@@ -3755,9 +3764,9 @@ function CombatantRow({
             />
             <input
               className={`name-input faction-${faction}`}
-              value={visibleName}
+              value={displayedName}
               placeholder="Name"
-              disabled={!canManage}
+              disabled={!canManage || (!isCreator && Boolean(combatant.hideNameFromInvitees))}
               onFocus={() => {
                 setLocalName(combatant.name);
                 setNameFocused(true);
@@ -3765,7 +3774,10 @@ function CombatantRow({
               onBlur={() => window.setTimeout(() => setNameFocused(false), 120)}
               onChange={(event) => {
                 setLocalName(event.target.value);
-                onUpdate({ name: event.target.value });
+                onUpdate({
+                  name: event.target.value,
+                  ...(!combatant.statBlockId && matchedStatBlock ? { statBlockId: matchedStatBlock.id } : {}),
+                });
               }}
               aria-label="Combatant name"
             />
@@ -3783,6 +3795,17 @@ function CombatantRow({
                 <MonsterIcon />
               </button>
             )}
+            {isCreator && (
+              <button
+                className="monster-link-button name-visibility-button"
+                type="button"
+                title={combatant.hideNameFromInvitees ? "Reveal name to players" : "Hide name from players"}
+                aria-label={combatant.hideNameFromInvitees ? "Reveal name to players" : "Hide name from players"}
+                onClick={() => onUpdate({ hideNameFromInvitees: !combatant.hideNameFromInvitees })}
+              >
+                {combatant.hideNameFromInvitees ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            )}
           </div>
           {statBlockNameSuggestions.length > 0 && (
             <div className="name-suggestions">
@@ -3795,6 +3818,7 @@ function CombatantRow({
                     setLocalName(statBlock.title);
                     onUpdate({
                       name: statBlock.title,
+                      statBlockId: statBlock.id,
                       ac: statBlock.ac ?? 10,
                       hp: statBlock.hp ?? 10,
                       maxHp: statBlock.hp ?? 10,
@@ -3922,7 +3946,7 @@ function CombatantRow({
                       value={tempHp}
                       disabled={!canEdit}
                       onChange={(event) => onUpdate({ tempHp: Number(event.target.value) })}
-                      aria-label={`${combatant.name} temporary HP`}
+                      aria-label={`${displayedName} temporary HP`}
                     />
                   </label>
                   <label className="inline-stat-field">
@@ -3932,7 +3956,7 @@ function CombatantRow({
                       value={combatant.hp}
                       disabled={!canEdit}
                       onChange={(event) => onUpdate({ hp: Number(event.target.value) })}
-                      aria-label={`${combatant.name} current HP`}
+                      aria-label={`${displayedName} current HP`}
                     />
                   </label>
                   <span>/</span>
@@ -3943,7 +3967,7 @@ function CombatantRow({
                       value={combatant.maxHp}
                       disabled={!canManage}
                       onChange={(event) => onUpdate({ maxHp: Number(event.target.value) })}
-                      aria-label={`${combatant.name} max HP`}
+                      aria-label={`${displayedName} max HP`}
                     />
                   </label>
                 </>
@@ -3961,7 +3985,7 @@ function CombatantRow({
               value={combatant.ac}
               disabled={!canEdit}
               onChange={(event) => onUpdate({ ac: Number(event.target.value) })}
-              aria-label={`${combatant.name} AC`}
+              aria-label={`${displayedName} AC`}
             />
           )}
         </label>
@@ -3971,7 +3995,7 @@ function CombatantRow({
             <select
               value={exhaustionLevel}
               onChange={(event) => onUpdate({ exhaustionLevel: Number(event.target.value) })}
-              aria-label={`${combatant.name} exhaustion level`}
+              aria-label={`${displayedName} exhaustion level`}
             >
               {[0, 1, 2, 3, 4, 5, 6].map((level) => (
                 <option key={level} value={level}>

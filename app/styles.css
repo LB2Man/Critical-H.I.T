@@ -1695,7 +1695,7 @@ summary {
 
 .name-input-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 0.45rem;
   align-items: center;
 }
@@ -1719,6 +1719,10 @@ summary {
 .monster-link-button .monster-icon {
   width: 1.35rem;
   height: 1.35rem;
+}
+
+.name-visibility-button {
+  color: var(--text);
 }
 
 .name-suggestions {
