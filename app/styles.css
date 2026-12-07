@@ -1341,6 +1341,14 @@ select:focus {
   background: rgba(16, 11, 11, 0.86);
 }
 
+.tracker-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  align-self: start;
+  background: #100b0b;
+}
+
 .tracker-toolbar > .reset-round-button {
   margin-left: auto;
 }
