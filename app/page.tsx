@@ -1421,6 +1421,20 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
         >
           Nexus Notes
         </button>
+        {isCreator && (
+          <button
+            className="tab"
+            onClick={() => window.open("https://bardic-inspiration.netlify.app/", "_blank", "noopener,noreferrer")}
+          >
+            Bardic Inspiration
+          </button>
+        )}
+        <button
+          className="tab"
+          onClick={() => window.open("https://spelling-bee-dnd.netlify.app/?sort=level", "_blank", "noopener,noreferrer")}
+        >
+          Spelling Bee
+        </button>
         <button
           className={`tab${activeTab === "calendar" ? " active" : ""}`}
           onClick={() => setActiveTab("calendar")}
