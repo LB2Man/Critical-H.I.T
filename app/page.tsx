@@ -44,6 +44,14 @@ import {
   Check,
   Eye,
   EyeOff,
+  ArrowUpRight,
+  Map as MapIcon,
+  ScrollText,
+  Swords,
+  BookOpen,
+  Music,
+  WandSparkles,
+  CalendarDays,
   GripVertical,
   HeartPulse,
   LogOut,
@@ -85,7 +93,7 @@ import {
 } from "../lib/types";
 
 type View = "rooms" | "room";
-type RoomTab = "initiative" | "invite" | "statBlocks" | "calendar";
+type RoomTab = "hub" | "initiative" | "invite" | "statBlocks" | "calendar";
 const FACTION_BUTTON_SEGMENTS: CombatantFaction[] = ["enemy", "neutral", "ally"];
 
 function normalizeCampaignName(name: string) {
@@ -879,7 +887,7 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
   const [calendars, setCalendars] = useState<CampaignCalendar[]>([]);
   const [savedCharacters, setSavedCharacters] = useState<SavedCharacter[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [activeTab, setActiveTab] = useState<RoomTab>("initiative");
+  const [activeTab, setActiveTab] = useState<RoomTab>("hub");
   const [savedCharactersOpen, setSavedCharactersOpen] = useState(false);
   const [statBlockPickerOpen, setStatBlockPickerOpen] = useState(false);
   const [activeStatBlockId, setActiveStatBlockId] = useState<string | null>(null);
@@ -1379,71 +1387,63 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
     });
   }
 
+  const tools = ([
+    { tab: "initiative", name: "Initiative", icon: Swords, detail: `${combatants.length} combatants`, dmOnly: false },
+    { tab: "statBlocks", name: "Stat Blocks", icon: Skull, detail: `${statBlocks.length} saved stat blocks`, dmOnly: true },
+    { tab: "calendar", name: "Calendar", icon: CalendarDays, detail: `${calendars.length} calendars`, dmOnly: false },
+    { name: "Interactive Map", icon: MapIcon, detail: "Coming soon", dmOnly: false },
+    { name: "Character Sheet", icon: ScrollText, detail: "Coming soon", dmOnly: false },
+    { tab: "invite", name: "Invite Player", icon: UserPlus, detail: "Manage the party", dmOnly: true },
+    { href: "https://nexusmd.vercel.app/dashboard", name: "Nexus Notes", icon: BookOpen, detail: "Campaign notes", dmOnly: false },
+    { href: "https://bardic-inspiration.netlify.app/", name: "Bardic Inspiration", icon: Music, detail: "Music and ambience", dmOnly: true },
+    { href: "https://spelling-bee-dnd.netlify.app/?sort=level", name: "Spelling Bee", icon: WandSparkles, detail: "Spell reference", dmOnly: false },
+  ] as const).filter(tool => isCreator || !tool.dmOnly);
+
+  function openTool(tab: RoomTab) {
+    setActiveTab(tab);
+    window.scrollTo(0, 0);
+  }
+
   return (
     <section className="room-page">
-      <div className="room-header">
-        <button className="subtle-button" onClick={onBack}>
-          Campaigns
+      <div className={activeTab === "hub" ? "hub-header" : "room-header"}>
+        <button className="subtle-button" onClick={activeTab === "hub" ? onBack : () => openTool("hub")}>
+          <ChevronLeft size={16} /> {activeTab === "hub" ? "Campaigns" : "Back to Hub"}
         </button>
         <div>
+          <p className="eyebrow">{activeTab === "hub" ? "Campaign Hub" : tools.find(tool => "tab" in tool && tool.tab === activeTab)?.name}</p>
           <h1>{room.name}</h1>
         </div>
         {activeTab === "initiative" && <div className="round-display">Round {room.round}</div>}
       </div>
 
-      <nav className="tabs" aria-label="Room tools">
-        <button
-          className={`tab${activeTab === "invite" ? " active" : ""}`}
-          onClick={() => setActiveTab("invite")}
-          disabled={!isCreator}
-        >
-          Invite Player
-        </button>
-        <button
-          className={`tab${activeTab === "initiative" ? " active" : ""}`}
-          onClick={() => setActiveTab("initiative")}
-        >
-          Initiative
-        </button>
-        {isCreator && (
-          <button
-            className={`tab${activeTab === "statBlocks" ? " active" : ""}`}
-            onClick={() => setActiveTab("statBlocks")}
-          >
-            Stat Blocks
-          </button>
-        )}
-        <button
-          className="tab"
-          onClick={() => {
-            window.open("https://nexusmd.vercel.app/dashboard", "_blank", "noopener,noreferrer");
-          }}
-        >
-          Nexus Notes
-        </button>
-        {isCreator && (
-          <button
-            className="tab"
-            onClick={() => window.open("https://bardic-inspiration.netlify.app/", "_blank", "noopener,noreferrer")}
-          >
-            Bardic Inspiration
-          </button>
-        )}
-        <button
-          className="tab"
-          onClick={() => window.open("https://spelling-bee-dnd.netlify.app/?sort=level", "_blank", "noopener,noreferrer")}
-        >
-          Spelling Bee
-        </button>
-        <button
-          className={`tab${activeTab === "calendar" ? " active" : ""}`}
-          onClick={() => setActiveTab("calendar")}
-        >
-          Calendar
-        </button>
-      </nav>
-
-      {activeTab === "invite" && isCreator ? (
+      {activeTab === "hub" ? (
+        <nav className="hub-grid" aria-label="Campaign tools">
+          {tools.map(tool => {
+            const Icon = tool.icon;
+            const content = (
+              <>
+                <Icon className="hub-icon" aria-hidden="true" />
+                <strong>{tool.name}</strong>
+                <small>{tool.detail}</small>
+              </>
+            );
+            if ("href" in tool) {
+              return (
+                <a className="hub-tool" key={tool.name} href={tool.href} target="_blank" rel="noopener noreferrer">
+                  {content}
+                  <ArrowUpRight className="hub-external" aria-label="Opens in a new tab" />
+                </a>
+              );
+            }
+            return "tab" in tool ? (
+              <button className="hub-tool" key={tool.name} onClick={() => openTool(tool.tab)}>{content}</button>
+            ) : (
+              <button className="hub-tool" key={tool.name} disabled>{content}</button>
+            );
+          })}
+        </nav>
+      ) : activeTab === "invite" && isCreator ? (
         <section className="invite-panel">
           <h2>Invite Player</h2>
           <form className="invite-bar" onSubmit={addInvite}>
