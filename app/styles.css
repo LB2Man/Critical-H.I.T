@@ -1325,7 +1325,11 @@ select:focus {
   overflow-wrap: anywhere;
 }
 
-.hub-header button:first-child { justify-self: start; }
+.campaign-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

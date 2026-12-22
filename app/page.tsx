@@ -1407,9 +1407,21 @@ function RoomView({ room, user, onBack }: { room: Room; user: User; onBack: () =
   return (
     <section className="room-page">
       <div className={activeTab === "hub" ? "hub-header" : "room-header"}>
-        <button className="subtle-button" onClick={activeTab === "hub" ? onBack : () => openTool("hub")}>
-          <ChevronLeft size={16} /> {activeTab === "hub" ? "Campaigns" : "Back to Hub"}
-        </button>
+        <div className="campaign-navigation">
+          <button className="subtle-button" onClick={activeTab === "hub" ? onBack : () => openTool("hub")}>
+            <ChevronLeft size={16} /> {activeTab === "hub" ? "Campaigns" : "Back to Hub"}
+          </button>
+          {isCreator && activeTab === "initiative" && (
+            <button className="tool-button" onClick={() => openTool("statBlocks")}>
+              <Skull aria-hidden="true" /> Open Stat Blocks
+            </button>
+          )}
+          {isCreator && activeTab === "statBlocks" && (
+            <button className="tool-button" onClick={() => openTool("initiative")}>
+              <Swords aria-hidden="true" /> Open Initiative
+            </button>
+          )}
+        </div>
         <div>
           <p className="eyebrow">{activeTab === "hub" ? "Campaign Hub" : tools.find(tool => "tab" in tool && tool.tab === activeTab)?.name}</p>
           <h1>{room.name}</h1>
